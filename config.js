@@ -3,5 +3,5 @@
 //   dbUrl: 'https://ชื่อโปรเจกต์-default-rtdb.asia-southeast1.firebasedatabase.app'
 // ถ้าเว้นว่างไว้ ตารางคะแนนจะเก็บเฉพาะในเครื่องของแต่ละคน
 window.FS_CONFIG = {
-  dbUrl: ''
+  dbUrl: 'https://foodsafetytb5-default-rtdb.asia-southeast1.firebasedatabase.app/'
 };
