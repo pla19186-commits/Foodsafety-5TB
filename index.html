@@ -121,7 +121,7 @@ const QZ=[['ไม่ขุย ไม่แตก ตรวจแยกทุก
 /* ===== ตั้งค่าตารางคะแนนกลาง (Firebase Realtime Database) =====
    วางลิงก์ฐานข้อมูลระหว่างเครื่องหมายคำพูด เช่น 'https://ชื่อโปรเจกต์-default-rtdb.asia-southeast1.firebasedatabase.app'
    ถ้าเว้นว่างไว้ คะแนนจะเก็บเฉพาะในเครื่องของแต่ละคน */
-const DB_URL='';
+const DB_URL='';https://foodsafetytb5-default-rtdb.asia-southeast1.firebasedatabase.app/
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
