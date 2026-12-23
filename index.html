@@ -118,6 +118,10 @@ tf:[['e1','นับจำนวนซีลก่อนและหลังใ
 dr:{type:'order',title:'ลากขั้นตอนใส่ช่อง 1–5 (กรณีซีลหาย 1 ชิ้น)',items:[['e1','นับจำนวนซีลก่อนใช้งาน (10 ชิ้น)'],['e2','ตรวจสภาพซีลทุกชิ้น'],['⚙️','ใช้งานตามปกติ'],['🔢','นับหลังใช้งาน พบ 9 ชิ้น'],['e3','หยุด แจ้งหัวหน้างานและ QA']]}}];
 const QZ=[['ไม่ขุย ไม่แตก ตรวจแยกทุกครั้ง ก่อนนำมาใช้',4],['มีดต้องคม กรีดตรงมุม กากบาทคลุม สุดขอบถุง',1],['พบขุยพลาสติกบริเวณขอบตะกร้า',4],['อุปกรณ์ต้องคม ดึงถุงให้ตึง ตัดให้ขาดในครั้งเดียว',3],['พบซีลข้อต่อสูญหายหลังใช้งาน',5],['ดึงเชือกออกให้ครบทั้ง 2 เส้น',2],['ตัดปลายถุงหลายครั้งจนเกิดเศษพลาสติก',3],['นับจำนวน ตรวจสภาพ ก่อนหลังใช้',5],['กรีดถุงน้ำตาลปี๊บแล้วดึงออกไม่ครบ 4 มุม',1],['พบเชือกเย็บกระสอบตกค้าง 1 เส้น',2]];
 
+/* ===== ตั้งค่าตารางคะแนนกลาง (Firebase Realtime Database) =====
+   วางลิงก์ฐานข้อมูลระหว่างเครื่องหมายคำพูด เช่น 'https://ชื่อโปรเจกต์-default-rtdb.asia-southeast1.firebasedatabase.app'
+   ถ้าเว้นว่างไว้ คะแนนจะเก็บเฉพาะในเครื่องของแต่ละคน */
+const DB_URL='';
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -131,7 +135,8 @@ const total=()=>{let t=0;for(let i=1;i<=5;i++)t+=(best[i+'tf']||0)+(best[i+'dr']
 const complete=()=>{for(let i=1;i<=5;i++)if(best[i+'tf']==null||best[i+'dr']==null)return false;return true};
 const totalTime=()=>{let t=0;for(let i=1;i<=5;i++)t+=(tms[i+'tf']||0)+(tms[i+'dr']||0);return t};const fmt=ms=>{const x=ms/1000;return Math.floor(x/60)+':'+(x%60).toFixed(1).padStart(4,'0')};const cmp=(a,b)=>b.total-a.total||(a.time==null?1e12:a.time)-(b.time==null?1e12:b.time)||a.at-b.at;
 const valid=e=>e&&typeof e.name==='string'&&typeof e.total==='number';
-async function initDb(){try{if(!window.claude||!claude.use)return;const db=await claude.use('db');if(!db)return;dbRef=db;db.collection('scores').orderBy('total','desc').limit(50).onSnapshot(s=>{shared=s.docs.map(d=>d.data()).filter(valid);if(V.v==='lb')lb()},()=>{shared=null})}catch(e){}}
+function pollDb(){if(!DB_URL)return;fetch(DB_URL.replace(/\/+$/,'')+'/scores.json').then(r=>r.json()).then(o=>{if(o&&typeof o==='object'){shared=Object.values(o).filter(valid);if(V.v==='lb')lb()}else if(o===null){shared=[];if(V.v==='lb')lb()}}).catch(()=>{})}
+async function initDb(){if(DB_URL){pollDb();setInterval(()=>{if(V.v==='lb'||document.querySelector('.pop'))pollDb()},4000);return}try{if(!window.claude||!claude.use)return;const db=await claude.use('db');if(!db)return;dbRef=db;db.collection('scores').orderBy('total','desc').limit(50).onSnapshot(s=>{shared=s.docs.map(d=>d.data()).filter(valid);if(V.v==='lb')lb()},()=>{shared=null})}catch(e){}}
 function allScores(){const loc=ls.get('fs_scores',[]).filter(valid);if(shared===null)return loc;return shared.concat(loc.filter(l=>!shared.some(s=>s.name===l.name&&s.at===l.at)))}
 function go(v,o={}){V={v,...o};draw();scrollTo(0,0)}
 function draw(){({start,home,menu,tf,dr,quiz,lb})[V.v]()}
@@ -184,6 +189,7 @@ if(key!=='quiz'&&complete()&&!saved)finishRun()}
 function finishRun(){saved=true;const e={name:P.name,total:total(),time:totalTime(),at:Date.now()};
 const loc=ls.get('fs_scores',[]);loc.push(e);loc.sort(cmp);ls.set('fs_scores',loc.slice(0,100));
 if(dbRef)dbRef.collection('scores').add(e).catch(()=>{});
+if(DB_URL)fetch(DB_URL.replace(/\/+$/,'')+'/scores.json',{method:'POST',body:JSON.stringify(e)}).then(pollDb).catch(()=>{});
 setTimeout(()=>showTotal(e),700)}
 function showTotal(e){const arr=allScores();if(!arr.some(x=>x.name===e.name&&x.at===e.at))arr.push(e);const rank=arr.filter(x=>cmp(x,e)<0).length+1,st=e.total>=850?3:e.total>=600?2:1;
 $('#modal').innerHTML=`<div class=mo><div class=pop><div class=cf>🎉</div><h2>ครบ TB1–TB5 แล้ว!</h2><p class=muted>${esc(e.name)}</p><div class=big2><span id=cnt>0</span><small>/ 1000</small></div><div class=stars>${'⭐'.repeat(st)}${'☆'.repeat(3-st)}</div><p>⏱ เวลารวม <b>${fmt(e.time)}</b></p><p>อันดับที่ <b>${rank}</b> จาก ${arr.length} รอบการเล่น</p><button class=pri onclick="closeM();go('lb')">🏆 ดูตารางคะแนน</button><button class=sec onclick="closeM();newRun()">เล่นรอบใหม่</button><button class=lnk2 onclick=closeM()>ปิด</button></div></div>`;
